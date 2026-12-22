@@ -1,84 +1,161 @@
-<div align="center">
+# Brain Tumor Detection: End to End
 
-# 🧠 Brain Tumor Detection — End to End
+A deep learning web application that classifies brain tumor MRI scans as glioma, meningioma or pituitary, using a fine-tuned ResNet50. The project covers the full pipeline, from preprocessing the raw dataset to serving predictions from a Flask app.
 
-> A deep learning web application that classifies brain tumors from MRI scans into three types using a fine-tuned ResNet50 model.
-> Covers the complete pipeline — from raw dataset preprocessing to a deployed Flask app.
+> **Medical disclaimer:** This project is for educational and research purposes only. It is not a substitute for professional medical diagnosis. Always consult a qualified medical professional.
 
-</div>
+## Contents
 
----
+- [Overview](#overview)
+- [Tech stack](#tech-stack)
+- [Setup](#setup)
+- [Usage](#usage)
+- [Model](#model)
+- [Dataset](#dataset)
+- [Project structure](#project-structure)
+- [Limitations](#limitations)
+- [Future improvements](#future-improvements)
+- [References](#references)
+- [License](#license)
 
-## ⚠️ Medical Disclaimer
+## Overview
 
-This project is for **educational and research purposes only**.
-It is **not a substitute for professional medical diagnosis**. Always consult a qualified medical professional.
+The project applies transfer learning to MRI classification and includes:
 
----
-
-## 🔬 About the Project
-
-Brain tumors are among the most critical medical conditions, where accurate classification plays a major role in treatment decisions.
-
-This project explores how **transfer learning with ResNet50** can be used to classify MRI scans into tumor categories with high accuracy.
-
-Unlike simple model demos, this project is **end-to-end**, including:
-
-* Processing raw `.mat` MRI data
-* Converting and organizing dataset
-* Training and fine-tuning a deep learning model
-* Building a web interface for real-time predictions
-* Preparing the system for deployment
-
----
-
-## ⚙️ How It Works
+- Processing the raw `.mat` MRI data and converting it to images
+- Training and fine-tuning ResNet50 for three classes
+- A responsive web interface for uploading a scan and viewing the prediction with per-class scores
+- A Docker image that serves the app with Gunicorn
 
 ```
-User Uploads MRI Image
-        ↓
-Preprocessing (Resize → Normalize → Tensor)
-        ↓
-ResNet50 Model Inference
-        ↓
-3-Class Output (Softmax)
-        ↓
-Predicted Tumor Type Displayed
+MRI image upload
+      |
+Preprocessing (resize to 224x224, tensor, ImageNet normalization)
+      |
+ResNet50 inference
+      |
+Predicted tumor type and softmax score for each class
 ```
 
-### Classes:
+## Tech stack
 
-* **Glioma**
-* **Meningioma**
-* **Pituitary**
+| Layer            | Technology             |
+| ---------------- | ---------------------- |
+| Language         | Python                 |
+| Deep learning    | PyTorch, Torchvision   |
+| Model            | ResNet50               |
+| Backend          | Flask, Gunicorn        |
+| Frontend         | HTML, CSS, JavaScript, Jinja2 |
+| Image processing | Pillow                 |
+| Deployment       | Docker, Render         |
 
----
+## Setup
 
-## 📊 Dataset
+The Docker image uses Python 3.10. The first start needs an internet connection, because Torchvision downloads the ImageNet ResNet50 weights (about 98 MB) and caches them.
 
-| Property         | Details                                |
-| ---------------- | -------------------------------------- |
-| **Name**         | Brain Tumor Dataset                    |
-| **Author**       | Jun Cheng                              |
-| **Source**       | Figshare                               |
-| **Total Images** | 3,064                                  |
-| **Patients**     | 233                                    |
-| **Format**       | `.mat` (MATLAB) → converted to `.jpg`  |
-| **Task**         | Multi-class classification (3 classes) |
+### Run locally
 
----
+```bash
+git clone https://github.com/idklevi/BRAIN-TUMOR-DETECTION-END-2-END.git
+cd BRAIN-TUMOR-DETECTION-END-2-END
 
-### Class Distribution
+python -m venv venv
+source venv/bin/activate        # Linux/macOS
+venv\Scripts\activate           # Windows
 
-| Class          | Description                               | Samples |
-| -------------- | ----------------------------------------- | :-----: |
-| **Glioma**     | Aggressive tumor from glial cells         |   1426  |
-| **Meningioma** | Tumor from brain membranes (often benign) |   708   |
-| **Pituitary**  | Tumor in pituitary gland                  |   930   |
+pip install -r requirements.txt
+python app.py
+```
 
----
+Open <http://127.0.0.1:5000>.
 
-### `.mat` File Structure
+On macOS, AirPlay Receiver may already be using port 5000. In that case, run the app on another port with Gunicorn:
+
+```bash
+gunicorn -b 127.0.0.1:8000 app:app
+```
+
+### Run with Docker
+
+```bash
+docker build -t brain-tumor-detection .
+docker run -p 10000:10000 brain-tumor-detection
+```
+
+Open <http://127.0.0.1:10000>.
+
+## Usage
+
+1. Open the app and select **Analyze a scan**.
+2. Drop in an MRI image or browse for one. JPG, PNG and GIF files up to 16 MB are accepted.
+3. Select **Analyze scan** to see the predicted tumor type and the score for each class.
+
+Sample scans are available in `Brain-Tumor-Test-Images/`.
+
+### Routes
+
+| Method | Route   | Description                                                                 |
+| ------ | ------- | --------------------------------------------------------------------------- |
+| `GET`  | `/`     | Home page                                                                   |
+| `GET`  | `/uimg` | Upload page                                                                 |
+| `POST` | `/uimg` | Classifies the image in the multipart field `file` and returns an HTML result page |
+
+`POST /uimg` returns `400` for a missing file or unsupported file extension.
+
+```bash
+curl -F "file=@Brain-Tumor-Test-Images/1.jpg" http://127.0.0.1:5000/uimg
+```
+
+## Model
+
+The model is a ResNet50 pretrained on ImageNet, with its final fully connected layer replaced to output three classes.
+
+```
+Input (224x224x3)
+      |
+ResNet50 backbone
+      |
+Fully connected layer (2048 -> 3)
+      |
+Meningioma / Glioma / Pituitary
+```
+
+### Performance
+
+| Metric        | Value |
+| ------------- | :---: |
+| Accuracy      | ~99%  |
+| Glioma F1     | ~99%  |
+| Meningioma F1 | ~98%  |
+| Pituitary F1  | ~99%  |
+
+These figures are specific to this dataset and may not generalize to real-world clinical data. Class imbalance slightly affects meningioma performance.
+
+### Weights
+
+The trained weights (about 90 MB) are included at `models/bt_resnet50_model.pt`. If the file is missing, the app downloads the weights from Google Drive with `gdown` at startup.
+
+## Dataset
+
+| Property     | Details                               |
+| ------------ | ------------------------------------- |
+| Name         | Brain Tumor Dataset                   |
+| Author       | Jun Cheng                             |
+| Source       | Figshare                              |
+| Total images | 3,064                                 |
+| Patients     | 233                                   |
+| Format       | `.mat` (MATLAB), converted to `.jpg`  |
+| Task         | Multi-class classification, 3 classes |
+
+### Class distribution
+
+| Class      | Description                               | Samples |
+| ---------- | ----------------------------------------- | ------: |
+| Glioma     | Aggressive tumor from glial cells         |   1,426 |
+| Meningioma | Tumor from brain membranes (often benign) |     708 |
+| Pituitary  | Tumor in the pituitary gland              |     930 |
+
+### File structure
 
 Each `.mat` file contains:
 
@@ -89,180 +166,47 @@ Each `.mat` file contains:
 | `cjdata.tumorBorder` | Tumor boundary coordinates |
 | `cjdata.tumorMask`   | Binary tumor mask          |
 
----
+### Preprocessing
 
-### Data Preprocessing
+- Converted `.mat` files to `.jpg` and organized them into class folders
+- Resized images to 224x224
+- Normalized with the ImageNet mean and standard deviation
 
-* Converted `.mat` → `.jpg`
-* Organized into class folders
-* Applied transformations:
-
-  * Resize to 224×224
-  * Normalization (ImageNet mean/std)
-
----
-
-## 🏗️ Model Architecture
-
-Instead of training from scratch, this project uses **transfer learning**.
-
-### Base Model:
-
-* **ResNet50 (ImageNet pretrained)**
-
-### Modifications:
-
-* Final fully connected layer replaced for **3-class output**
+## Project structure
 
 ```
-Input (224×224×3)
-      ↓
-ResNet50 Backbone
-      ↓
-Fully Connected Layer (2048 → 3)
-      ↓
-Output: Glioma / Meningioma / Pituitary
-```
-
----
-
-## 📈 Model Performance
-
-| Metric            | Value |
-| ----------------- | :---: |
-| **Accuracy**      |  ~99% |
-| **Glioma F1**     |  ~99% |
-| **Meningioma F1** |  ~98% |
-| **Pituitary F1**  |  ~99% |
-
-⚠️ Notes:
-
-* High accuracy is dataset-specific
-* Model may not generalize to real-world clinical data
-* Class imbalance slightly affects meningioma performance
-
----
-
-## 🖥️ Web Application
-
-A Flask-based web interface enables real-time predictions.
-
-### Features:
-
-* Upload MRI images
-* Instant classification
-* Clean UI (responsive for desktop & mobile)
-* End-to-end inference pipeline
-
----
-
-## 🧠 Model Handling
-
-The trained model (~90MB) is **not included in the repository**.
-
-### Instead:
-
-* Stored on Google Drive
-* Downloaded dynamically at runtime using `gdown`
-
-```python
-gdown.download(url, MODEL_PATH)
-```
-
-This keeps the repository lightweight and deployment-friendly.
-
----
-
-## 📁 Project Structure
-
-```
-project/
-│
-├── models/                 # downloaded model
-├── static/                 # css, uploads
-├── templates/              # html pages
-├── app.py                  # flask app
-├── Dockerfile              # deployment
+.
+├── app.py                      # Flask app: model loading, inference, routes
+├── models/                     # Trained weights
+├── templates/                  # Jinja2 pages, sharing base.html
+├── static/
+│   ├── css/style.css
+│   ├── js/upload.js            # File selection, loading and error states
+│   └── img/
+├── Brain-Tumor-Test-Images/    # Sample scans
+├── Dockerfile
 ├── requirements.txt
-└── README.md
+└── LICENSE
 ```
 
----
+## Limitations
 
-## 🚀 Running Locally
+- Small dataset with class imbalance
+- No clinical validation; not suitable for medical diagnosis
+- No "no tumor" class: every image is assigned to one of the three tumor types
 
-```bash
-git clone https://github.com/idklevi/BRAIN-TUMOR-DETECTION-END-2-END.git
-cd "BRAIN TUMOR DETECTION [END 2 END]"
+## Future improvements
 
-python -m venv venv
-source venv/bin/activate        # Linux/macOS
-venv\Scripts\activate           # Windows
+- Grad-CAM visualization
+- A larger dataset
+- Faster inference
 
-pip install -r requirements.txt
-python app.py
-```
+## References
 
-Open in browser:
+- Jun Cheng, Brain Tumor Dataset (Figshare)
+- He et al., *Deep Residual Learning for Image Recognition*, 2015
+- PyTorch transfer learning documentation
 
-```
-http://127.0.0.1:5000
-```
+## License
 
----
-
-### Key Points:
-
-* Uses `gunicorn` for production
-* Model downloaded at startup
-* No large files in repository
-* Lightweight frontend
-
----
-
-## 🛠️ Tech Stack
-
-| Layer            | Technology           |
-| ---------------- | -------------------- |
-| Language         | Python               |
-| Deep Learning    | PyTorch, Torchvision |
-| Model            | ResNet50             |
-| Backend          | Flask                |
-| Frontend         | HTML, CSS, Jinja2    |
-| Image Processing | PIL                  |
-| Deployment       | Docker, Render       |
-
----
-
-## ⚠️ Limitations
-
-* Small dataset size
-* Class imbalance
-* No clinical validation
-* Not suitable for real medical diagnosis
-
----
-
-## 📌 Future Improvements
-
-* Add confidence score display
-* Add Grad-CAM visualization
-* Improve dataset size
-* Enhance UI/UX
-* Optimize inference speed
-
----
-
-## 📚 References
-
-* Jun Cheng Brain Tumor Dataset (Figshare)
-* ResNet Paper (He et al., 2015)
-* PyTorch Transfer Learning Docs
-
----
-
-<div align="center">
-
-Built as a complete deep learning pipeline 🚀
-
-</div>
+MIT. See [LICENSE](LICENSE).
