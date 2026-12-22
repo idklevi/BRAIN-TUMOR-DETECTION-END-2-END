@@ -4,6 +4,10 @@ A deep learning web application that classifies brain tumor MRI scans as glioma,
 
 > **Medical disclaimer:** This project is for educational and research purposes only. It is not a substitute for professional medical diagnosis. Always consult a qualified medical professional.
 
+![Home page of the web app](docs/screenshots/home.png)
+
+![Upload page with an MRI scan selected](docs/screenshots/upload.png)
+
 ## Contents
 
 - [Overview](#overview)
@@ -184,6 +188,7 @@ Each `.mat` file contains:
 │   ├── js/upload.js            # File selection, loading and error states
 │   └── img/
 ├── Brain-Tumor-Test-Images/    # Sample scans
+├── docs/screenshots/           # README images
 ├── Dockerfile
 ├── requirements.txt
 └── LICENSE
