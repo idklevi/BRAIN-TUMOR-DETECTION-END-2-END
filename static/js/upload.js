@@ -105,6 +105,7 @@
     form.setAttribute('aria-busy', String(on));
     submitBtn.disabled = on;
     removeBtn.disabled = on;
+    samples.forEach((button) => { button.disabled = on; });
     submitBtn.textContent = on ? 'Analyzing…' : 'Analyze scan';
     status.textContent = on ? 'Running the model. This usually takes a few seconds.' : '';
   }
@@ -152,6 +153,29 @@
     }
   });
 
+  // Sample scans go through the same path as a chosen file.
+  async function useSample(button) {
+    if (busy) return;
+    try {
+      const response = await fetch(button.dataset.src);
+      if (!response.ok) throw new Error(response.status);
+      const file = new File([await response.blob()], `sample-scan-${button.dataset.sample}.jpg`, { type: 'image/jpeg' });
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      input.files = transfer.files;
+      selectFile(file);
+    } catch {
+      showError('That sample could not be loaded. Try again or choose a file.');
+    }
+  }
+
+  document.querySelectorAll('[data-needs-js]').forEach((el) => { el.hidden = false; });
+  const samples = [...document.querySelectorAll('.sample')];
+  samples.forEach((button) => button.addEventListener('click', () => useSample(button)));
+
   // Browsers may restore a chosen file on reload; show it instead of an empty form.
+  const requested = new URLSearchParams(location.search).get('sample');
+  const requestedSample = samples.find((button) => button.dataset.sample === requested);
   if (input.files[0]) selectFile(input.files[0]);
+  else if (requestedSample) useSample(requestedSample);
 })();

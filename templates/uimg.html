@@ -1,42 +1,68 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon %}
 {% block title %}Analyze a scan | NeuroScan{% endblock %}
-{% block nav %}<a class="nav-link" href="/">About the model</a>{% endblock %}
 
 {% block content %}
-<div class="page-head">
-  <h1>Analyze a scan</h1>
-  <p class="lead">Choose one brain MRI slice. Clear, high-contrast images work best.</p>
-</div>
-
-<form class="upload" id="upload-form" method="POST" action="{{ url_for('uimg') }}" enctype="multipart/form-data">
-  <div class="alert" id="upload-error" role="alert" hidden></div>
-
-  <div class="drop-zone" id="drop-zone">
-    <input type="file" name="file" id="file-input" accept=".jpg,.jpeg,.png,.gif" aria-describedby="file-hint" required>
-    <label for="file-input">
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-      <span class="drop-title"><span class="drop-idle">Drop an MRI image here, or <u>browse files</u></span><span class="drop-active">Release to add this image</span></span>
-    </label>
-    <p id="file-hint">JPG, PNG or GIF, up to 16 MB</p>
-  </div>
-
-  <div class="selected" id="selected" hidden>
-    <div class="viewer">
-      <img id="preview-img" alt="Selected scan">
-      <div class="viewer-busy" aria-hidden="true"><span class="progress"></span></div>
+<div class="board">
+  <form class="stage upload" id="upload-form" method="POST" action="{{ url_for('uimg') }}" enctype="multipart/form-data">
+    <div class="intro">
+      <h1>Analyze a scan</h1>
+      <p>Add one brain MRI slice to get a predicted tumor type.</p>
     </div>
-    <div class="file-row">
-      <div class="file-meta">
-        <span id="file-name"></span>
-        <span id="file-size"></span>
+
+    <div class="alert" id="upload-error" role="alert" hidden></div>
+
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" name="file" id="file-input" accept=".jpg,.jpeg,.png,.gif" aria-describedby="file-hint" required>
+      <svg class="ring" viewBox="0 0 400 400" aria-hidden="true">
+        {% for i in range(96) %}<line x1="200" y1="{{ 6 if i % 8 == 0 else 12 }}" x2="200" y2="24" transform="rotate({{ i * 3.75 }} 200 200)"/>{% endfor %}
+      </svg>
+      <label for="file-input">
+        <span class="round drop-icon">{{ icon('upload') }}</span>
+        <span class="drop-title"><span class="drop-idle">Drop a scan here</span><span class="drop-active">Release to add</span></span>
+        <span class="drop-browse">or <u>browse files</u></span>
+      </label>
+      <p id="file-hint">JPG, PNG or GIF, up to 16 MB</p>
+    </div>
+
+    <div class="selected" id="selected" hidden>
+      <div class="viewer">
+        <img id="preview-img" alt="Selected scan">
+        <span class="sweep" aria-hidden="true"></span>
       </div>
-      <button type="button" class="btn btn-quiet" id="remove-btn">Remove</button>
+      <div class="file-row">
+        <div class="file-meta"><span id="file-name"></span><span id="file-size"></span></div>
+        <button type="button" class="tile" id="remove-btn">Remove</button>
+      </div>
     </div>
-  </div>
 
-  <button type="submit" class="btn btn-primary btn-block" id="submit-btn">Analyze scan</button>
-  <p class="status" id="upload-status" role="status"></p>
-</form>
+    <button type="submit" class="btn btn-large" id="submit-btn">Analyze scan</button>
+    <p class="status" id="upload-status" role="status"></p>
+  </form>
+
+  <div class="cards">
+    <section class="card wide" data-needs-js hidden>
+      <h2 class="card-title">No scan to hand? Try a sample</h2>
+      <div class="samples">
+        {% for i in range(1, 5) %}
+        <button type="button" class="sample" data-sample="{{ i }}" data-src="{{ url_for('static', filename='img/samples/scan-%d.jpg' % i) }}">
+          <img src="{{ url_for('static', filename='img/samples/scan-%d.jpg' % i) }}" width="512" height="512" alt="">Scan {{ i }}
+        </button>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card wide">
+      <h2 class="card-title">For a usable result</h2>
+      <ul class="checks">
+        <li><span class="round">{{ icon('check') }}</span>Use a single axial, coronal or sagittal slice, not a sheet of several.</li>
+        <li><span class="round">{{ icon('check') }}</span>Choose a clear, high-contrast image without heavy compression.</li>
+        <li><span class="round">{{ icon('check') }}</span>Crop out names and other patient details first.</li>
+      </ul>
+      <p class="note">{{ icon('alert') }}The model has no “no tumor” class, so a healthy scan still gets a tumor type.</p>
+    </section>
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}<script src="{{ url_for('static', filename='js/upload.js') }}" defer></script>{% endblock %}

@@ -1,39 +1,49 @@
 {% extends "base.html" %}
-{% macro pct(p) %}{% if p > 0.999 %}&gt;99.9%{% elif p < 0.001 %}&lt;0.1%{% else %}{{ '%.1f' % (p * 100) }}%{% endif %}{% endmacro %}
+{% from "_macros.html" import gauge, icon, pct %}
 {% set about = {
   'Glioma': 'Arises from glial cells, the supporting tissue of the brain. Often aggressive.',
   'Meningioma': 'Grows from the membranes that surround the brain. Often benign.',
   'Pituitary': 'Develops in the pituitary gland, at the base of the brain.'
 } %}
 {% block title %}{{ result }} | NeuroScan{% endblock %}
-{% block nav %}<a class="nav-link" href="/">About the model</a>{% endblock %}
 
 {% block content %}
-<div class="result">
-  {# Filled in by upload.js: the server does not store or return the image. #}
-  <figure class="viewer" id="result-scan" hidden></figure>
+<div class="board result">
+  <section class="stage">
+    <div class="intro">
+      <p>Predicted tumor type</p>
+      <h1 id="result-heading" tabindex="-1">{{ result }}</h1>
+      <p>{{ about.get(result, '') }}</p>
+    </div>
+    {# Filled in by upload.js: the server does not store or return the image. #}
+    <figure class="viewer" id="result-scan" hidden></figure>
+    <a class="btn btn-large" href="/uimg">Analyze another scan</a>
+  </section>
 
-  <div class="result-body">
-    <p class="result-kicker">Predicted tumor type</p>
-    <h1 id="result-heading" tabindex="-1">{{ result }}</h1>
-    <p class="lead">{{ about.get(result, '') }}</p>
-
+  <div class="cards">
     {% if scores %}
-    <h2>Model confidence</h2>
-    <ul class="scores">
-      {% for label, p in scores %}
-      <li{% if label == result %} class="is-top"{% endif %}>
-        <span class="score-label">{{ label }}</span>
-        <span class="score-value">{{ pct(p) }}</span>
-        <span class="score-track" aria-hidden="true"><span style="width: {{ '%.2f' % (p * 100) }}%"></span></span>
-      </li>
-      {% endfor %}
-    </ul>
+    <section class="card">
+      <h2 class="card-title">Model confidence</h2>
+      {{ gauge(scores[0][1], pct(scores[0][1])) }}
+      <p class="hint">Score for {{ scores[0][0] }}</p>
+    </section>
+    <section class="card">
+      <h2 class="card-title">All three classes</h2>
+      <ul class="meters tall">
+        {% for label, p in scores %}
+        <li{% if label == result %} class="on"{% endif %}><span>{{ label }}</span><span>{{ pct(p) }}</span><span class="meter"><span style="width: {{ '%.2f' % (p * 100) }}%"></span></span></li>
+        {% endfor %}
+      </ul>
+    </section>
     {% endif %}
-
-    <p class="caution">Scores show how the model weighs its three classes against each other. They are not the probability of having a tumor, and the model cannot report “no tumor”. Have any scan reviewed by a qualified radiologist or neurologist.</p>
-
-    <a class="btn btn-primary" href="/uimg">Analyze another scan</a>
+    <section class="card wide">
+      <h2 class="card-title">How to read this</h2>
+      <ul class="checks">
+        <li><span class="round">{{ icon('target') }}</span>Scores show how the model weighs its three classes against each other. They are not the probability of having a tumor.</li>
+        <li><span class="round">{{ icon('alert') }}</span>The model cannot report “no tumor”, and a high score can still be wrong.</li>
+        <li><span class="round">{{ icon('people') }}</span>Have any scan reviewed by a qualified radiologist or neurologist.</li>
+      </ul>
+    </section>
   </div>
 </div>
 {% endblock %}

@@ -1,0 +1,33 @@
+{% macro pct(p) %}{% if p > 0.999 %}&gt;99.9%{% elif p < 0.001 %}&lt;0.1%{% else %}{{ '%.1f' % (p * 100) }}%{% endif %}{% endmacro %}
+
+{# Semicircular tick gauge. value: 0 to 1, text: label shown in the middle. #}
+{% macro gauge(value, text) %}
+<div class="gauge">
+  <svg viewBox="0 0 240 132" aria-hidden="true">
+    {% for i in range(45) %}
+    <line x1="22" y1="120" x2="44" y2="120" transform="rotate({{ i * 180 / 44 }} 120 120)"{% if i / 44 <= value %} class="on" style="opacity: {{ '%.2f' % (0.4 + 0.6 * i / 44) }}"{% endif %}/>
+    {% endfor %}
+    <circle cx="33" cy="120" r="7" transform="rotate({{ '%.2f' % (value * 180) }} 120 120)"/>
+  </svg>
+  <strong>{{ text }}</strong>
+</div>
+{% endmacro %}
+
+{% macro icon(name) %}
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+  {%- if name == 'grid' %}<path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/>
+  {%- elif name == 'scan' %}<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/>
+  {%- elif name == 'code' %}<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>
+  {%- elif name == 'images' %}<path d="M7 4h13v13H7zM4 8v12h12M8 15l4-4 3 3 2-2 3 3"/>
+  {%- elif name == 'target' %}<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>
+  {%- elif name == 'people' %}<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 5a3.5 3.5 0 0 1 0 6.5M17.5 14.5c2.2.8 3.5 2.9 3.5 5.5"/>
+  {%- elif name == 'arrow' %}<path d="M7 17 17 7M9 7h8v8"/>
+  {%- elif name == 'upload' %}<path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5M5 19h14"/>
+  {%- elif name == 'plus' %}<path d="M12 6v12M6 12h12"/>
+  {%- elif name == 'minus' %}<path d="M6 12h12"/>
+  {%- elif name == 'reset' %}<path d="M5 12a7 7 0 1 0 2.2-5.1L5 9M5 4v5h5"/>
+  {%- elif name == 'alert' %}<path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="8.5"/>
+  {%- elif name == 'check' %}<path d="m5 12.5 4.5 4.5L19 7.5"/>
+  {%- endif %}
+</svg>
+{% endmacro %}

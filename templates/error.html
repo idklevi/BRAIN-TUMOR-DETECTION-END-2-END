@@ -1,13 +1,12 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon %}
 {% block title %}Something went wrong | NeuroScan{% endblock %}
 
 {% block content %}
-<div class="page-head error-page">
+<section class="card error-card">
+  <span class="round">{{ icon('alert') }}</span>
   <h1>The scan could not be analyzed</h1>
-  <p class="lead">The server hit an error while processing the request. The image may be damaged or not a valid JPG, PNG or GIF. Try again, or use a different file.</p>
-  <div class="actions">
-    <a class="btn btn-primary" href="/uimg">Try another scan</a>
-    <a class="btn btn-quiet" href="/">Go to the home page</a>
-  </div>
-</div>
+  <p>The server hit an error while processing the request. The image may be damaged or not a valid JPG, PNG or GIF. Try again, or use a different file.</p>
+  <div class="actions"><a class="btn" href="/uimg">Try another scan</a><a class="tile" href="/">Go to overview</a></div>
+</section>
 {% endblock %}

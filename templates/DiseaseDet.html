@@ -1,53 +1,114 @@
 {% extends "base.html" %}
+{% from "_macros.html" import gauge, icon %}
 {% block title %}NeuroScan: brain tumor MRI classification{% endblock %}
 
 {% block content %}
-<section class="hero">
-  <div class="hero-copy">
-    <h1>Classify a brain tumor from a single MRI slice</h1>
-    <p class="lead">Upload a scan and a fine-tuned ResNet50 sorts it into one of three tumor types, with a score for each.</p>
-    <a class="btn btn-primary" href="/uimg">Analyze a scan</a>
-  </div>
-  <figure class="viewer hero-viewer">
-    <img src="{{ url_for('static', filename='img/sample-mri.jpg') }}" width="512" height="512" alt="Axial brain MRI slice from the project's test images">
-  </figure>
-</section>
-
-<dl class="facts">
-  <div><dt>Accuracy on this dataset</dt><dd>~99%</dd></div>
-  <div><dt>Images in the dataset</dt><dd>3,064</dd></div>
-  <div><dt>Patients</dt><dd>233</dd></div>
-</dl>
-
-<section class="section">
-  <h2>What the model can tell apart</h2>
-  <div class="classes">
-    <div>
-      <h3>Glioma</h3>
-      <p>Arises from glial cells, the supporting tissue of the brain. Often aggressive.</p>
+{# Hotspots mark a visible region in each sample, as percentages of the image. #}
+{% set samples = [(35, 41), (41.5, 52), (31, 40), (48, 46)] %}
+<div class="board">
+  <section class="stage" id="stage">
+    <div class="intro">
+      <h1>Brain tumor type,<br>from one MRI slice</h1>
+      <p>A fine-tuned ResNet50 sorts a scan into glioma, meningioma or pituitary.</p>
     </div>
-    <div>
-      <h3>Meningioma</h3>
-      <p>Grows from the membranes that surround the brain. Often benign.</p>
-    </div>
-    <div>
-      <h3>Pituitary</h3>
-      <p>Develops in the pituitary gland, at the base of the brain.</p>
-    </div>
-  </div>
-</section>
 
-<section class="section notes">
-  <div>
-    <h2>Before you rely on a result</h2>
-    <ul>
-      <li>There is no “no tumor” class. Every image, including a healthy scan, is assigned to one of the three types.</li>
-      <li>The accuracy figure is specific to this dataset and has not been clinically validated.</li>
-    </ul>
+    <div class="stage-view">
+      <div class="specimen" id="specimen">
+        <img id="specimen-img" src="{{ url_for('static', filename='img/samples/specimen-1.webp') }}" width="820" height="820" alt="Sample brain MRI slice 1, tinted blue">
+        <span class="hotspot" id="hotspot" style="left: 35%; top: 41%"></span>
+      </div>
+      <svg class="leader" aria-hidden="true"><line id="leader"/></svg>
+      <a class="callout" id="callout" href="/uimg?sample=1">
+        <span class="callout-img" id="callout-img"></span>
+        <span class="glass">Close-up</span>
+        <strong id="callout-title">Scan 1</strong>
+        <span>Analyze this scan</span>
+        <span class="round">{{ icon('arrow') }}</span>
+      </a>
+    </div>
+
+    <div class="zoom" data-needs-js hidden>
+      <button type="button" class="round" id="zoom-in" aria-label="Zoom in">{{ icon('plus') }}</button>
+      <button type="button" class="round" id="zoom-reset" aria-label="Reset view">{{ icon('reset') }}</button>
+      <button type="button" class="round" id="zoom-out" aria-label="Zoom out">{{ icon('minus') }}</button>
+    </div>
+
+    <div class="dial" data-needs-js hidden>
+      <svg viewBox="0 0 420 96" aria-hidden="true">
+        {% for i in range(-24, 25) %}
+        <line x1="210" y1="{{ 58 if i % 6 == 0 else 63 }}" x2="210" y2="74" transform="rotate({{ i * 1.1 }} 210 -310)"/>
+        {% endfor %}
+        <g id="dial-knob"><path d="M210 22v42"/><circle cx="210" cy="69" r="9"/></g>
+      </svg>
+      <input type="range" id="rotate" min="-45" max="45" value="0" aria-label="Rotate scan, in degrees">
+    </div>
+
+    <div class="pills" role="group" aria-label="Sample scans" data-needs-js hidden>
+      {% for x, y in samples %}
+      <button type="button" class="pill" aria-pressed="{{ 'true' if loop.first else 'false' }}" data-sample="{{ loop.index }}" data-x="{{ x }}" data-y="{{ y }}" data-src="{{ url_for('static', filename='img/samples/specimen-%d.webp' % loop.index) }}">Scan {{ loop.index }}</button>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="cards">
+    <section class="card">
+      <div class="metric"><span class="round">{{ icon('images') }}</span><div><h2>Dataset</h2><p><b>3,064</b> images</p></div></div>
+      <ul class="columns">
+        {% for name, n in [('Glioma', 1426), ('Meningioma', 708), ('Pituitary', 930)] %}
+        <li{% if loop.first %} class="on"{% endif %}><span class="column-value">{{ '{:,}'.format(n) }}</span><span class="column" style="height: {{ (n / 1426 * 76) | round | int }}px"></span>{{ name }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="card">
+      <div class="metric"><span class="round">{{ icon('people') }}</span><div><h2>Collected from</h2><p><b>233</b> patients</p></div></div>
+      <svg class="people" viewBox="0 0 236 76" role="img" aria-label="One mark for each of the 233 patients">
+        {% for i in range(233) %}<path d="M{{ (i % 47) * 5 + 3 }} {{ (i // 47) * 16 + 1 }}v10"/>{% endfor %}
+      </svg>
+      <p class="hint">One mark per patient</p>
+    </section>
+
+    <section class="card">
+      <div class="metric"><span class="round">{{ icon('target') }}</span><div><h2>Reported F1</h2><p><b>98–99</b> %</p></div></div>
+      <ul class="meters">
+        {% for name, f in [('Glioma', 99), ('Meningioma', 98), ('Pituitary', 99)] %}
+        <li><span>{{ name }}</span><span class="meter"><span style="width: {{ f }}%"></span></span><span>~{{ f }}%</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">Reported accuracy</h2>
+      {{ gauge(0.99, '~99%') }}
+      <p class="hint">On this dataset, not clinically validated</p>
+    </section>
+
+    <section class="card wide">
+      <div class="card-head">
+        <h2 class="card-title">What the model can tell apart</h2>
+        <a class="btn" href="/uimg">Analyze a scan</a>
+      </div>
+      <div class="classes">
+        {% for name, short, where, note in [
+          ('Glioma', 'GL', 'Glial cells', 'Often aggressive'),
+          ('Meningioma', 'ME', 'Brain membranes', 'Often benign'),
+          ('Pituitary', 'PI', 'Pituitary gland', 'Base of the brain')] %}
+        <div class="class">
+          <h3>{{ name }}</h3>
+          <p class="chip"><span>{{ short }}</span>{{ where }}</p>
+          <p>{{ note }}</p>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="note">{{ icon('alert') }}There is no “no tumor” class. Every image, including a healthy scan, is assigned to one of these three types.</p>
+    </section>
   </div>
-  <div>
-    <h2>Common brain tumor symptoms</h2>
-    <p>Persistent headaches, seizures, speech difficulties, personality changes, weakness or numbness, dizziness and balance problems, vision disturbances, and hearing loss. If you have any of these, see a doctor.</p>
-  </div>
+</div>
+
+<section class="card symptoms">
+  <h2 class="card-title">Common brain tumor symptoms</h2>
+  <p>Persistent headaches, seizures, speech difficulties, personality changes, weakness or numbness, dizziness and balance problems, vision disturbances, and hearing loss. If you have any of these, see a doctor.</p>
 </section>
 {% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/stage.js') }}" defer></script>{% endblock %}

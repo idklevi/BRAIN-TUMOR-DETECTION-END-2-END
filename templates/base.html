@@ -1,3 +1,4 @@
+{% from "_macros.html" import icon %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,35 +6,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}NeuroScan{% endblock %}</title>
   <meta name="description" content="Classify brain tumor MRI slices as glioma, meningioma or pituitary with a fine-tuned ResNet50. For education and research only.">
+  <meta name="theme-color" content="#4a74ee">
   <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
+  <div class="panel">
+    <header class="topbar">
+      <a class="brand" href="/"><img src="{{ url_for('static', filename='img/favicon.svg') }}" width="44" height="44" alt=""><span>NeuroScan</span></a>
+      <nav aria-label="Main">
+        <a class="tile" href="/"{% if request.path == '/' %} aria-current="page"{% endif %}>{{ icon('grid') }}Overview</a>
+        <a class="tile" href="/uimg"{% if request.path == '/uimg' %} aria-current="page"{% endif %}>{{ icon('scan') }}Analyze</a>
+        <a class="tile" href="https://github.com/idklevi/BRAIN-TUMOR-DETECTION-END-2-END">{{ icon('code') }}Source</a>
+      </nav>
+      <p class="tile use-note">Research use only</p>
+    </header>
 
-  <header class="site-header">
-    <div class="wrap">
-      <a class="brand" href="/">
-        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor"/><circle cx="16" cy="16" r="9" fill="none" stroke="#fff" stroke-width="2"/><circle cx="19.5" cy="13.5" r="2.75" fill="#fff"/></svg>
-        NeuroScan
-      </a>
-      {% block nav %}<a class="nav-link" href="/uimg">Analyze a scan</a>{% endblock %}
-    </div>
-  </header>
+    <main id="main" tabindex="-1">
+      {% block content %}{% endblock %}
+    </main>
 
-  <main id="main" class="wrap" tabindex="-1">
-    {% block content %}{% endblock %}
-  </main>
-
-  <footer class="site-footer">
-    <div class="wrap">
-      <p><strong>For education and research only.</strong> Not a medical device. Do not use results for diagnosis or treatment. Consult a qualified medical professional.</p>
+    <footer>
+      <p>For education and research only. Not a medical device. Do not use results for diagnosis or treatment. Consult a qualified medical professional.</p>
       <p>Developed by Neeraj. Built with ResNet50, PyTorch and Flask.</p>
-    </div>
-  </footer>
+    </footer>
+  </div>
   {% block scripts %}{% endblock %}
 </body>
 </html>

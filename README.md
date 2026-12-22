@@ -6,7 +6,7 @@ A deep learning web application that classifies brain tumor MRI scans as glioma,
 
 ![Home page of the web app](docs/screenshots/home.png)
 
-![Upload page with an MRI scan selected](docs/screenshots/upload.png)
+![Upload page with sample scans](docs/screenshots/upload.png)
 
 ## Contents
 
@@ -94,7 +94,7 @@ Open <http://127.0.0.1:10000>.
 2. Drop in an MRI image or browse for one. JPG, PNG and GIF files up to 16 MB are accepted.
 3. Select **Analyze scan** to see the predicted tumor type and the score for each class.
 
-Sample scans are available in `Brain-Tumor-Test-Images/`.
+The upload page includes four sample scans to try. More are available in `Brain-Tumor-Test-Images/`.
 
 ### Routes
 
@@ -185,8 +185,9 @@ Each `.mat` file contains:
 ├── templates/                  # Jinja2 pages, sharing base.html
 ├── static/
 │   ├── css/style.css
+│   ├── js/stage.js             # Home page scan viewer
 │   ├── js/upload.js            # File selection, loading and error states
-│   └── img/
+│   └── img/                    # Icon and sample scans
 ├── Brain-Tumor-Test-Images/    # Sample scans
 ├── docs/screenshots/           # README images
 ├── Dockerfile
@@ -211,6 +212,7 @@ Each `.mat` file contains:
 - Jun Cheng, Brain Tumor Dataset (Figshare)
 - He et al., *Deep Residual Learning for Image Recognition*, 2015
 - PyTorch transfer learning documentation
+- Interface style inspired by [Vitara](https://dribbble.com/shots/27999578-Vitara-Smart-Healthcare-Dashboard-UI) by Alamin Hossen
 
 ## License
 
