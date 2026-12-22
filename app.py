@@ -8,7 +8,7 @@ import gdown
 
 from PIL import Image
 
-from torch import argmax, load
+from torch import argmax, load, no_grad, softmax
 from torch.cuda import is_available
 from torch.nn import Linear
 from torchvision.transforms import Compose, ToTensor, Resize, Normalize
@@ -75,6 +75,15 @@ def get_prediction(image_bytes):
 
     return LABELS[int(class_id)]
 
+def get_class_scores(image_bytes):
+    # Softmax scores for display only, highest first. The label comes from get_prediction.
+    tensor = preprocess_image(image_bytes).to(device)
+
+    with no_grad():
+        scores = softmax(resnet_model(tensor), dim=1)[0].tolist()
+
+    return sorted(zip(LABELS, scores), key=lambda item: item[1], reverse=True)
+
 # ------------------ ROUTES ------------------
 
 @app.route('/', methods=['GET'])
@@ -95,7 +104,9 @@ def uimg():
         img_bytes = file.read()
         class_name = get_prediction(img_bytes)
 
-        return render_template('pred.html', result=class_name)
+        scores = get_class_scores(img_bytes)
+
+        return render_template('pred.html', result=class_name, scores=scores)
 
 # ------------------ ERROR ------------------
 
